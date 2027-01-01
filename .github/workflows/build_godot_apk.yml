@@ -39,7 +39,10 @@ jobs:
 
       - name: Generate Debug Keystore
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore $GITHUB_WORKSPACE/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore "$PWD/debug.keystore" -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          ls -la "$PWD/debug.keystore"
 
       - name: Configure Godot Editor Settings
         run: |
@@ -52,11 +55,15 @@ jobs:
           android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$PWD/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
           EOS
 
       - name: Write export_presets.cfg
         run: |
-          cat > export_presets.cfg << 'EOS'
+          KS="$PWD/debug.keystore"
+          cat > export_presets.cfg << EOS
           [preset.0]
 
           name="Android"
@@ -118,13 +125,15 @@ jobs:
           apk_expansion/public_key=""
           permissions/custom_permissions=PackedStringArray()
           permissions/internet=false
-          keystore/debug="$GITHUB_WORKSPACE/debug.keystore"
+          keystore/debug="$KS"
           keystore/debug_user="androiddebugkey"
           keystore/debug_password="android"
-          keystore/release="$GITHUB_WORKSPACE/debug.keystore"
+          keystore/release="$KS"
           keystore/release_user="androiddebugkey"
           keystore/release_password="android"
           EOS
+          echo "---- export_presets.cfg ----"
+          cat export_presets.cfg | tail -20
 
       - name: Import Project
         run: ./godot --headless --editor --quit --path . || true
