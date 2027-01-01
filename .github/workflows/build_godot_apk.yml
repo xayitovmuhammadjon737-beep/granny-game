@@ -39,7 +39,7 @@ jobs:
 
       - name: Generate Debug Keystore
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore $GITHUB_WORKSPACE/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
 
       - name: Configure Godot Editor Settings
         run: |
@@ -68,7 +68,7 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="build/granny_horror.apk"
+          export_path="granny_horror.apk"
           encryption_include_filters=""
           encryption_exclude_filters=""
           encrypt_pck=false
@@ -118,10 +118,10 @@ jobs:
           apk_expansion/public_key=""
           permissions/custom_permissions=PackedStringArray()
           permissions/internet=false
-          keystore/debug="debug.keystore"
+          keystore/debug="$GITHUB_WORKSPACE/debug.keystore"
           keystore/debug_user="androiddebugkey"
           keystore/debug_password="android"
-          keystore/release="debug.keystore"
+          keystore/release="$GITHUB_WORKSPACE/debug.keystore"
           keystore/release_user="androiddebugkey"
           keystore/release_password="android"
           EOS
@@ -131,11 +131,10 @@ jobs:
 
       - name: Export Android APK
         run: |
-          mkdir -p build
-          ./godot --headless --path . --export-release "Android" build/granny_horror.apk
+          ./godot --headless --verbose --path . --export-release "Android" granny_horror.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: granny-horror-apk
-          path: build/granny_horror.apk
+          path: granny_horror.apk
