@@ -37,14 +37,7 @@ jobs:
           unzip -q Godot_v4.2.2-stable_export_templates.tpz -d /tmp/templates
           mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.2.2.stable/
 
-      - name: Generate Debug Keystore
-        run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
-            -keystore "$PWD/debug.keystore" -storepass android \
-            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
-          ls -la "$PWD/debug.keystore"
-
-      - name: Configure Godot Editor Settings
+      - name: Configure Godot Editor Settings (SDK only)
         run: |
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-4.tres << EOS
@@ -55,15 +48,11 @@ jobs:
           android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$PWD/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           EOS
 
-      - name: Write export_presets.cfg
+      - name: Write minimal export_presets.cfg
         run: |
-          KS="$PWD/debug.keystore"
-          cat > export_presets.cfg << EOS
+          cat > export_presets.cfg << 'EOS'
           [preset.0]
 
           name="Android"
@@ -125,22 +114,14 @@ jobs:
           apk_expansion/public_key=""
           permissions/custom_permissions=PackedStringArray()
           permissions/internet=false
-          keystore/debug="$KS"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
-          keystore/release="$KS"
-          keystore/release_user="androiddebugkey"
-          keystore/release_password="android"
           EOS
-          echo "---- export_presets.cfg ----"
-          cat export_presets.cfg | tail -20
 
       - name: Import Project
         run: ./godot --headless --editor --quit --path . || true
 
-      - name: Export Android APK
+      - name: Export Android APK (debug)
         run: |
-          ./godot --headless --verbose --path . --export-release "Android" granny_horror.apk
+          ./godot --headless --verbose --path . --export-debug "Android" granny_horror.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
